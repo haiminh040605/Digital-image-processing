@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xử Lý Ảnh Số & Nhận Diện AI</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+
+    <style>
+        :root {
+            --bg-main: #f0f4f8;       
+            --bg-sidebar: #ffffff;    
+            --bg-card: #ffffff;
+            --bg-input: #f8fafc;
+            --text-primary: #1e293b;  
+            --text-secondary: #64748b; 
+            --accent-primary: #3b82f6; 
+            --accent-primary-hover: #2563eb;
+            --accent-purple: #8b5cf6;
+            --accent-green: #10b981;
+            --border-color: #e2e8f0;
+            --border-light: #cbd5e1;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --font-main: 'Inter', sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: var(--font-main); background-color: var(--bg-main); color: var(--text-primary); overflow: hidden; }
+        .app-container { display: flex; height: 100vh; width: 100vw; }
+        
+        .sidebar { width: 340px; background-color: var(--bg-sidebar); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 1.5rem; overflow-y: auto; box-shadow: var(--shadow-sm); z-index: 10; }
+        .sidebar::-webkit-scrollbar { width: 6px; }
+        .sidebar::-webkit-scrollbar-thumb { background-color: var(--border-light); border-radius: 4px; }
+
+        .sidebar-header { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 2rem; }
+        .logo-icon { font-size: 1.8rem; }
+        .logo-text h1 { font-size: 1.1rem; font-weight: 700; color: var(--text-primary); letter-spacing: -0.5px; }
+        .logo-text p { font-size: 0.8rem; color: var(--text-secondary); }
+        .upload-area { border: 2px dashed var(--border-light); border-radius: 12px; padding: 1.25rem 1rem; text-align: center; cursor: pointer; background-color: var(--bg-input); transition: all 0.3s; margin-bottom: 1.5rem; }
+        .upload-area:hover { border-color: var(--accent-primary); background-color: #eff6ff; transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .folder-icon { font-size: 1.8rem; margin-bottom: 0.5rem; color: var(--accent-primary); }
+        .upload-area p { font-size: 0.85rem; color: var(--text-secondary); font-weight: 500; }
+        .highlight-text { color: var(--accent-primary); font-weight: 600; }
+        
+        .section-title { font-size: 0.75rem; color: var(--text-secondary); font-weight: 700; margin-bottom: 0.75rem; letter-spacing: 0.8px; text-transform: uppercase; }
+        .accordion-group { margin-bottom: 1.25rem; }
+        .nav-list { list-style: none; }
+        .nav-item { padding: 0.55rem 0.85rem; font-size: 0.85rem; font-weight: 500; border-radius: 8px; cursor: pointer; margin-bottom: 0.2rem; transition: all 0.2s; color: var(--text-secondary); display: flex; align-items: center; gap: 0.5rem; }
+        .nav-item:hover { background-color: var(--bg-input); color: var(--text-primary); }
+        .nav-item.active { background-color: var(--accent-primary); color: white; box-shadow: var(--shadow-md); }
+
+        .sample-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 1.5rem; }
+        .sample-btn { background-color: var(--bg-sidebar); border: 1px solid var(--border-color); color: var(--text-primary); padding: 0.5rem; border-radius: 8px; font-size: 0.8rem; font-weight: 500; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; transition: all 0.2s; justify-content: center; }
+        .sample-btn:hover { border-color: var(--accent-primary); background-color: #f8fafc; }
+        .sample-btn.active { background-color: #eff6ff; border-color: var(--accent-primary); color: var(--accent-primary); }
+
+        .main-content { flex: 1; display: flex; flex-direction: column; padding: 2rem; gap: 1.5rem; overflow-y: auto; }
+        .top-panel { background-color: var(--bg-card); border-radius: 16px; padding: 1.5rem 2rem; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
+        .header-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem; }
+        .algo-info h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.4rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem; }
+        .algo-info p { font-size: 0.95rem; color: var(--text-secondary); }
+        
+        .btn-download { background-color: var(--accent-primary); color: white; border: none; padding: 0.6rem 1.25rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 0.5rem; }
+        .btn-download:hover { background-color: var(--accent-primary-hover); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+        
+        .controls-metrics-row { display: flex; justify-content: space-between; align-items: center; background-color: var(--bg-input); padding: 1.25rem; border-radius: 12px; border: 1px solid var(--border-color); min-height: 85px;}
+        .controls { display: flex; gap: 2.5rem; flex: 1; flex-wrap: wrap; }
+        .slider-group { flex: 1; min-width: 200px; max-width: 300px; }
+        .slider-header { display: flex; justify-content: space-between; margin-bottom: 0.75rem; font-size: 0.85rem; font-weight: 600; }
+        .val-badge { background-color: white; padding: 0.2rem 0.6rem; border-radius: 6px; color: var(--accent-primary); font-family: monospace; font-weight: 700; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm); }
+        input[type=range] { width: 100%; accent-color: var(--accent-primary); height: 6px; border-radius: 3px; background-color: var(--border-light); outline: none; cursor: pointer; }
+        
+        .metrics { display: flex; gap: 2rem; padding-left: 2rem; border-left: 2px dashed var(--border-light); }
+        .metric-item { display: flex; flex-direction: column; gap: 0.25rem; }
+        .metric-label { color: var(--text-secondary); text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.5px; font-weight: 600; }
+        .metric-value { font-size: 1.1rem; font-family: monospace; font-weight: 600; }
+        .metric-value.green { color: var(--accent-green); }
+
+        .image-viewers { display: flex; gap: 1.5rem; flex: 1; min-height: 350px; }
+        .viewer-box { flex: 1; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-md); transition: transform 0.2s; }
+        .viewer-box:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .viewer-title { padding: 1rem 1.5rem; font-size: 0.95rem; font-weight: 600; background-color: #f8fafc; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 0.5rem; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; }
+        .dot.blue { background-color: var(--accent-primary); }
+        .dot.purple { background-color: var(--accent-purple); }
+        .image-container { flex: 1; display: flex; align-items: center; justify-content: center; background-color: #e2e8f0; position: relative; overflow: hidden; background-image: linear-gradient(45deg, #cbd5e1 25%, transparent 25%), linear-gradient(-45deg, #cbd5e1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #cbd5e1 75%), linear-gradient(-45deg, transparent 75%, #cbd5e1 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px; }
+        .image-container canvas { max-width: 100%; max-height: 100%; object-fit: contain; box-shadow: var(--shadow-md); background-color: white; }
+
+        .bottom-panels { display: flex; gap: 1.5rem; height: 260px; }
+        .theory-panel, .code-panel { flex: 1; background-color: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-sm); }
+        .panel-tabs { display: flex; border-bottom: 1px solid var(--border-color); background-color: var(--bg-input); justify-content: space-between; align-items: center; }
+        .tab { padding: 0.85rem 1.5rem; font-size: 0.9rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); }
+        .tab.active { color: var(--accent-primary); border-bottom: 2px solid var(--accent-primary); background-color: var(--bg-card); }
+        .btn-copy { background: white; border: 1px solid var(--border-color); color: var(--text-primary); padding: 0.4rem 1rem; margin: 0.4rem 1rem; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-sm); transition: all 0.2s; }
+        .btn-copy:hover { background-color: var(--bg-input); border-color: var(--accent-primary); color: var(--accent-primary); }
+        .panel-content { padding: 1.5rem; flex: 1; overflow-y: auto; font-size: 0.95rem; line-height: 1.7; color: var(--text-primary); }
+        .panel-content h3 { font-size: 1.1rem; margin-bottom: 1rem; color: var(--text-primary); font-weight: 700; }
+        .panel-content p { margin-bottom: 0.75rem; }
+        .panel-content pre { margin: 0 !important; border-radius: 8px !important; min-height: 100%; font-size: 0.85rem !important; border: 1px solid var(--border-color); }
+        
+        .loading-spinner { display: inline-block; width: 18px; height: 18px; border: 3px solid rgba(59,130,246,.3); border-radius: 50%; border-top-color: #3b82f6; animation: spin 0.8s linear infinite; vertical-align: middle; margin-left: 8px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Processing overlay */
+        .processing-overlay {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.7); display: none;
+            align-items: center; justify-content: center;
+            font-size: 0.9rem; font-weight: 600; color: var(--text-secondary);
+            gap: 0.5rem; z-index: 5; border-radius: 0 0 16px 16px;
+        }
+        .processing-overlay.show { display: flex; }
+
+        /* OpenCV loading banner */
+        .opencv-loading-banner {
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            border: 1px solid #f59e0b; border-radius: 10px;
+            padding: 0.7rem 1rem; margin-bottom: 1rem;
+            font-size: 0.85rem; font-weight: 600; color: #92400e;
+            display: flex; align-items: center; gap: 0.5rem;
+        }
+        .opencv-loading-banner.hidden { display: none; }
+        .image-container { position: relative; }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-icon">🔬</div>
+                <div class="logo-text">
+                    <h1>Xử Lý Ảnh Số & Nhận Diện AI</h1>
+                    <p>Thực Hành OpenCV Trực Quan Trên Web</p>
+                </div>
+            </div>
+
+            <div id="opencv-banner" class="opencv-loading-banner">
+                <span class="loading-spinner" style="border-top-color:#92400e;"></span>
+                Đang tải OpenCV.js... Vui lòng đợi!
+            </div>
+
+            <div class="upload-area" id="upload-area">
+                <div class="folder-icon">📸</div>
+                <p>Kéo thả ảnh hoặc <span class="highlight-text">Chọn ảnh từ máy</span></p>
+            </div>
+            <input type="file" id="file-input" accept="image/png, image/jpeg, image/jpg, image/webp, image/bmp" style="display:none;">
+
+            <div class="menu-accordion">
+                <div class="accordion-group">
+                    <div class="section-title">| Vẽ ảnh mẫu kiểm thử</div>
+                    <div class="sample-grid">
+                        <button class="sample-btn active" onclick="loadSample('photo')">🖼️ Photo</button>
+                        <button class="sample-btn" onclick="loadSample('city')">🏙️ City</button>
+                        <button class="sample-btn" onclick="loadSample('dice')">🎲 Dice</button>
+                        <button class="sample-btn" onclick="loadSample('ant')">🐜 Ant</button>
+                    </div>
+                </div>
+
+                <div class="accordion-group">
+                    <div class="section-title">| Trí tuệ nhân tạo (AI)</div>
+                    <ul class="nav-list">
+                        <li class="nav-item" data-algo="ai_object">🧠 Dự đoán vật thể bằng AI</li>
+                    </ul>
+                </div>
+
+                <div class="accordion-group">
+                    <div class="section-title">| Khôi phục & Tăng sáng</div>
+                    <ul class="nav-list">
+                        <li class="nav-item" data-algo="unsharp">Làm nét ảnh mờ (Unsharp)</li>
+                        <li class="nav-item" data-algo="gamma">Chỉnh sáng tối Gamma</li>
+                        <li class="nav-item" data-algo="clahe">Tăng nét bóng tối (CLAHE)</li>
+                    </ul>
+                </div>
+
+                <div class="accordion-group">
+                    <div class="section-title">| Biến đổi cơ bản</div>
+                    <ul class="nav-list">
+                        <li class="nav-item active" data-algo="original">Ảnh gốc</li>
+                        <li class="nav-item" data-algo="grayscale">Ảnh xám (Grayscale)</li>
+                        <li class="nav-item" data-algo="threshold">Phân ngưỡng (Threshold)</li>
+                        <li class="nav-item" data-algo="otsu">Ngưỡng tự động Otsu</li>
+                        <li class="nav-item" data-algo="adaptive">Ngưỡng thích nghi</li>
+                    </ul>
+                </div>
+
+                <div class="accordion-group">
+                    <div class="section-title">| Lọc mịn & Giảm nhiễu</div>
+                    <ul class="nav-list">
+                        <li class="nav-item" data-algo="gaussian">Lọc Gauss (Gaussian Blur)</li>
+                        <li class="nav-item" data-algo="median">Lọc Trung vị (Median)</li>
+                        <li class="nav-item" data-algo="histeq">Cân bằng Histogram</li>
+                    </ul>
+                </div>
+
+                <div class="accordion-group">
+                    <div class="section-title">| Biên cạnh & Phân đoạn</div>
+                    <ul class="nav-list">
+                        <li class="nav-item" data-algo="sobel">Bộ lọc Sobel</li>
+                        <li class="nav-item" data-algo="canny">Bộ lọc Canny</li>
+                        <li class="nav-item" data-algo="contours">Tìm đường viền (Contours)</li>
+                    </ul>
+                </div>
+
+                <div class="accordion-group">
+                    <div class="section-title">| Hình thái học toán học</div>
+                    <ul class="nav-list">
+                        <li class="nav-item" data-algo="erosion">Co ảnh (Erosion)</li>
+                        <li class="nav-item" data-algo="dilation">Giãn ảnh (Dilation)</li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            <div class="top-panel">
+                <div class="header-row">
+                    <div class="algo-info">
+                        <h2 id="ui-title">Ảnh gốc (Original)</h2>
+                        <p id="ui-desc">Hiển thị hình ảnh ban đầu.</p>
+                    </div>
+                    <button class="btn-download" id="btn-download">⬇ Tải ảnh (Download)</button>
+                </div>
+
+                <div class="controls-metrics-row">
+                    <div class="controls" id="controls-container">
+                        <!-- Sliders dynamically injected here -->
+                    </div>
+                    <div class="metrics">
+                        <div class="metric-item">
+                            <span class="metric-label">PSNR (Tỷ số S/N đỉnh)</span>
+                            <span class="metric-value green" id="psnr-val">-- dB</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">SSIM (Độ tương đồng)</span>
+                            <span class="metric-value green" id="ssim-val">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- IMAGE VIEWERS -->
+            <div class="image-viewers">
+                <div class="viewer-box">
+                    <div class="viewer-title"><span class="dot blue"></span> Ảnh gốc (Input)</div>
+                    <div class="image-container">
+                        <canvas id="canvas-input"></canvas>
+                    </div>
+                </div>
+                <div class="viewer-box">
+                    <div class="viewer-title"><span class="dot purple"></span> Ảnh đã xử lý (Output)</div>
+                    <div class="image-container">
+                        <canvas id="canvas-output"></canvas>
+                        <div class="processing-overlay" id="proc-overlay">⚙️ Đang xử lý... <span class="loading-spinner" style="border-top-color:#64748b;"></span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BOTTOM PANELS -->
+            <div class="bottom-panels">
+                <div class="theory-panel">
+                    <div class="panel-tabs">
+                        <div class="tab active"><span class="icon">📘</span> Lý thuyết toán học (Math Theory)</div>
+                    </div>
+                    <div class="panel-content" id="theory-content">
+                        <h3 id="math-title">Toán học</h3>
+                        <p id="math-p1">Công thức (Formula): <span id="math-kernel"></span></p>
+                        <p id="math-p2">Phương trình (Equation): <span id="math-conv"></span></p>
+                    </div>
+                </div>
+
+                <div class="code-panel">
+                    <div class="panel-tabs">
+                        <div class="tab active"><span class="icon">🐍</span> Mã nguồn Python (OpenCV/TF)</div>
+                        <button class="btn-copy" id="btn-copy">Copy</button>
+                    </div>
+                    <div class="panel-content">
+<pre><code class="language-python" id="code-block">import cv2
+
+img = cv2.imread('input.jpg')
+cv2.imshow('Image', img)
+</code></pre>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    
+    <!-- OpenCV.js -->
+    <script async src="https://docs.opencv.org/4.8.0/opencv.js" onload="onOpenCvReady();" type="text/javascript"></script>
+    
+    <!-- TensorFlow.js & COCO-SSD cho phần AI -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd"></script>
+    
+    <script>
+        let originalMat = null;       // Full-res original
+        let workingMat = null;        // Downscaled working copy (max 1200px)
+        let processedMat = null;
+        let currentAlgo = 'original';
+        let isOpenCvReady = false;
+        let aiModel = null;
+        let isAiProcessing = false;
+        let debounceTimer = null;
+        const MAX_PROCESS_DIM = 1200; // Cap for processing to avoid lag
+
+        // --- Utility: Debounce ---
+        function debounce(fn, delay) {
+            return function(...args) {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => fn.apply(this, args), delay);
+            };
+        }
+
+        // --- Utility: Show/hide processing overlay ---
+        function setProcessing(on) {
+            const overlay = document.getElementById('proc-overlay');
+            if (overlay) overlay.classList.toggle('show', on);
+        }
+
+        // --- Scale down mat if too large ---
+        function makeWorkingMat(mat) {
+            const maxDim = Math.max(mat.rows, mat.cols);
+            if (maxDim <= MAX_PROCESS_DIM) {
+                let copy = new cv.Mat();
+                mat.copyTo(copy);
+                return copy;
+            }
+            const scale = MAX_PROCESS_DIM / maxDim;
+            const newW = Math.round(mat.cols * scale);
+            const newH = Math.round(mat.rows * scale);
+            let resized = new cv.Mat();
+            cv.resize(mat, resized, new cv.Size(newW, newH), 0, 0, cv.INTER_AREA);
+            return resized;
+        }
+
+        const ALGO_CONFIG = {
+            'ai_object': {
+                title: 'Dự đoán vật thể bằng AI (AI Object Detection)',
+                desc: 'Sử dụng mô hình Mạng nơ-ron tích chập (CNN - COCO-SSD) thông qua TensorFlow.js để nhận diện và phân loại hơn 80 loại vật thể.',
+                sliders: [],
+                mathKernel: "y = \\text{softmax}(W^T x + b)",
+                mathConv: "\\text{Bounding Box } [x, y, w, h]",
+                code: "import cv2\nimport tensorflow as tf\n\n# Code Python minh họa TensorFlow Object Detection API\nmodel = tf.saved_model.load('ssd_mobilenet_v2')\noutput = model(img_tensor)\n# draw bounding boxes..."
+            },
+            'unsharp': {
+                title: 'Làm nét ảnh mờ (Unsharp Masking)',
+                desc: 'Tăng cường chi tiết ảnh bằng cách khuếch đại các tín hiệu tần số cao (Amplifies high-frequency details).',
+                sliders: [{ id: 'amount', label: 'Cường độ (Amount)', min: 0, max: 5, step: 0.1, val: 1.5 }],
+                mathKernel: "I_{sharp} = I_{orig} + \\text{Amount} \\times (I_{orig} - I_{blur})",
+                mathConv: "I_{blur} = f * G",
+                code: "import cv2\n\nblurred = cv2.GaussianBlur(img, (9, 9), 10.0)\nsharp = cv2.addWeighted(img, 1.5, blurred, -0.5, 0)\ncv2.imwrite('output.jpg', sharp)"
+            },
+            'gamma': {
+                title: 'Chỉnh sáng tối Gamma (Gamma Correction)',
+                desc: 'Điều chỉnh độ sáng phi tuyến tính của hình ảnh (Non-linear brightness adjustment).',
+                sliders: [{ id: 'gamma', label: 'Gamma (\u03B3)', min: 0.1, max: 3.0, step: 0.1, val: 1.0 }],
+                mathKernel: "I_{out} = 255 \\times (I_{in}/255)^{\\gamma}",
+                mathConv: "O = I^{\\gamma}",
+                code: "import cv2\nimport numpy as np\n\ngamma = 1.5\ninvGamma = 1.0 / gamma\ntable = np.array([((i / 255.0) ** invGamma) * 255 for i in np.arange(0, 256)]).astype('uint8')\nadjusted = cv2.LUT(img, table)"
+            },
+            'clahe': {
+                title: 'Tăng nét bóng tối (CLAHE)',
+                desc: 'Cân bằng Histogram giới hạn độ tương phản thích nghi - Giúp làm rõ chi tiết vùng tối.',
+                sliders: [
+                    { id: 'limit', label: 'Giới hạn cắt (Clip Limit)', min: 1, max: 10, step: 0.5, val: 2.0 },
+                    { id: 'grid', label: 'Kích thước ô (Grid Size)', min: 2, max: 16, step: 1, val: 8 }
+                ],
+                mathKernel: "P_n(r_k) = \\frac{n_k}{MN}",
+                mathConv: "s_k = (L-1)\\sum P_n(r_j)",
+                code: "import cv2\n\nlab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB)\nl, a, b = cv2.split(lab)\nclahe = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8,8))\ncl = clahe.apply(l)\nlimg = cv2.merge((cl,a,b))\nfinal = cv2.cvtColor(limg, cv2.COLOR_LAB2BGR)"
+            },
+            'original': {
+                title: 'Ảnh gốc (Original Image)',
+                desc: 'Hình ảnh nguyên bản chưa qua bộ lọc nào.',
+                sliders: [], mathKernel: "I_{out} = I_{in}", mathConv: "I_{out} = I_{in}",
+                code: "import cv2\nimg = cv2.imread('input.jpg')\ncv2.imshow('Image', img)"
+            },
+            'grayscale': {
+                title: 'Ảnh xám (Grayscale)',
+                desc: 'Chuyển đổi hình ảnh màu RGB thành ảnh đen trắng.',
+                sliders: [], mathKernel: "Y = 0.299R + 0.587G + 0.114B", mathConv: "",
+                code: "import cv2\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\ncv2.imwrite('gray.jpg', gray)"
+            },
+            'threshold': {
+                title: 'Phân ngưỡng cơ bản (Binary Threshold)',
+                desc: 'Chia ảnh thành 2 màu trắng/đen tuyệt đối dựa vào một ngưỡng tĩnh.',
+                sliders: [{ id: 'thresh', label: 'Ngưỡng (Threshold)', min: 0, max: 255, step: 1, val: 127 }],
+                mathKernel: "dst(x,y) = 255 \\text{ if } src > T \\text{ else } 0", mathConv: "T = \\text{Threshold}",
+                code: "import cv2\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\nret, thresh1 = cv2.threshold(gray, 127, 255, cv2.THRESH_BINARY)"
+            },
+            'otsu': {
+                title: 'Ngưỡng tự động Otsu (Otsu Thresholding)',
+                desc: 'Thuật toán Otsu tự động tìm ra giá trị ngưỡng phân chia hoàn hảo nhất giúp giảm thiểu phương sai trong lớp.',
+                sliders: [], mathKernel: "\\sigma_w^2(t) = \\omega_0(t)\\sigma_0^2(t) + \\omega_1(t)\\sigma_1^2(t)", mathConv: "T_{otsu} = \\text{argmin}_t \\sigma_w^2(t)",
+                code: "import cv2\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\nret, th = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)"
+            },
+            'adaptive': {
+                title: 'Ngưỡng thích nghi (Adaptive Threshold)',
+                desc: 'Tính toán ngưỡng tự động cho từng vùng nhỏ cục bộ thay vì toàn bức ảnh. Cực kỳ hiệu quả với ảnh sáng không đều.',
+                sliders: [{ id: 'block', label: 'Cỡ khối (Block Size)', min: 3, max: 51, step: 2, val: 11 }],
+                mathKernel: "T(x,y) = \\text{Mean}(I_{x,y}) - C", mathConv: "dst(x,y) = 255 \\text{ if } src > T \\text{ else } 0",
+                code: "import cv2\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\nadaptive = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 11, 2)"
+            },
+            'gaussian': {
+                title: 'Lọc Gauss (Gaussian Blur)',
+                desc: 'Làm mịn ảnh bằng bộ lọc Gauss (hình chuông) giúp loại bỏ nhiễu trắng.',
+                sliders: [
+                    { id: 'ksize', label: 'Kích thước (Kernel Size)', min: 1, max: 51, step: 2, val: 15 },
+                    { id: 'sigma', label: 'Độ lệch chuẩn (Sigma)', min: 0, max: 20, step: 0.5, val: 5 }
+                ],
+                mathKernel: "G(x,y) = \\frac{1}{2\\pi\\sigma^2} e^{-\\frac{x^2+y^2}{2\\sigma^2}}", mathConv: "g = f * G",
+                code: "import cv2\nblurred = cv2.GaussianBlur(img, (15, 15), 5)"
+            },
+            'median': {
+                title: 'Lọc Trung vị (Median Blur)',
+                desc: 'Thay pixel bằng giá trị trung vị xung quanh. Cực tốt để lọc nhiễu muối tiêu (Salt and Pepper Noise).',
+                sliders: [{ id: 'ksize', label: 'Kích thước (Kernel Size)', min: 1, max: 51, step: 2, val: 5 }],
+                mathKernel: "y[m,n] = \\text{median}\\{x[i,j], (i,j) \\in \\omega\\}", mathConv: "",
+                code: "import cv2\nblurred = cv2.medianBlur(img, 5)"
+            },
+            'histeq': {
+                title: 'Cân bằng Histogram (Hist Equalization)',
+                desc: 'Cân bằng biểu đồ tần suất để tăng độ tương phản tổng thể.',
+                sliders: [], mathKernel: "s_k = T(r_k) = (L-1)\\sum_{j=0}^k p_r(r_j)", mathConv: "",
+                code: "import cv2\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\neq = cv2.equalizeHist(gray)"
+            },
+            'sobel': {
+                title: 'Bộ lọc Sobel (Đạo hàm bậc 1)',
+                desc: 'Phát hiện biên cạnh bằng cách tính đạo hàm không gian xấp xỉ của hình ảnh.',
+                sliders: [], mathKernel: "G = \\sqrt{G_x^2 + G_y^2}", mathConv: "G_x = \\begin{bmatrix} -1 & 0 & 1 \\\\ -2 & 0 & 2 \\\\ -1 & 0 & 1 \\end{bmatrix} * A",
+                code: "import cv2\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\nsobelx = cv2.Sobel(gray, cv2.CV_64F, 1, 0, ksize=3)\nsobely = cv2.Sobel(gray, cv2.CV_64F, 0, 1, ksize=3)"
+            },
+            'canny': {
+                title: 'Bộ lọc Canny (Canny Edge Detection)',
+                desc: 'Phát hiện biên cực chuẩn, áp dụng bộ triệt tiêu Non-maximum suppression và Hysteresis.',
+                sliders: [
+                    { id: 't1', label: 'Ngưỡng 1 (Threshold 1)', min: 0, max: 255, step: 1, val: 100 },
+                    { id: 't2', label: 'Ngưỡng 2 (Threshold 2)', min: 0, max: 255, step: 1, val: 200 }
+                ],
+                mathKernel: "G = \\sqrt{G_x^2 + G_y^2}", mathConv: "\\theta = \\text{atan2}(G_y, G_x)",
+                code: "import cv2\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\nedges = cv2.Canny(gray, 100, 200)"
+            },
+            'contours': {
+                title: 'Tìm đường viền (Contours)',
+                desc: 'Trích xuất và vẽ các đường viền liên tục (Contours) bao quanh các đối tượng.',
+                sliders: [], mathKernel: "\\text{Topological structural analysis}", mathConv: "\\text{Freeman Chain Code}",
+                code: "import cv2\ngray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)\nret, thresh = cv2.threshold(gray, 127, 255, 0)\ncontours, _ = cv2.findContours(thresh, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)\ncv2.drawContours(img, contours, -1, (0,255,0), 3)"
+            },
+            'erosion': {
+                title: 'Co ảnh (Erosion)',
+                desc: 'Làm mòn (ăn mòn) đường biên của đối tượng (giảm kích thước).',
+                sliders: [{ id: 'ksize', label: 'Kích thước Kernel', min: 1, max: 21, step: 2, val: 5 }],
+                mathKernel: "A \\ominus B = \\{z | (B)_z \\subseteq A\\}", mathConv: "",
+                code: "import cv2\nimport numpy as np\nkernel = np.ones((5,5),np.uint8)\nerosion = cv2.erode(img, kernel, iterations=1)"
+            },
+            'dilation': {
+                title: 'Giãn ảnh (Dilation)',
+                desc: 'Phình to (giãn nở) đường biên của đối tượng (tăng kích thước).',
+                sliders: [{ id: 'ksize', label: 'Kích thước Kernel', min: 1, max: 21, step: 2, val: 5 }],
+                mathKernel: "A \\oplus B = \\bigcup_{b \\in B} A_b", mathConv: "",
+                code: "import cv2\nimport numpy as np\nkernel = np.ones((5,5),np.uint8)\ndilation = cv2.dilate(img, kernel, iterations=1)"
+            }
+        };
+
+        const controlsContainer = document.getElementById('controls-container');
+        let sliderValues = {};
+
+        const debouncedProcess = debounce(processImage, 150);
+
+        function renderUIForAlgo(algoId) {
+            const config = ALGO_CONFIG[algoId];
+            if (!config) return;
+
+            document.getElementById('ui-title').innerHTML = algoId === 'ai_object' ? `🧠 ${config.title}` : config.title;
+            document.getElementById('ui-desc').innerText = config.desc;
+            document.getElementById('math-title').innerText = config.title;
+
+            controlsContainer.innerHTML = '';
+            sliderValues = {};
+            config.sliders.forEach(s => {
+                sliderValues[s.id] = s.val;
+                const html = `
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <label>${s.label}</label>
+                            <span class="val-badge" id="val-${s.id}">${s.val}</span>
+                        </div>
+                        <input type="range" id="slider-${s.id}" data-id="${s.id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.val}">
+                    </div>
+                `;
+                controlsContainer.innerHTML += html;
+            });
+
+            config.sliders.forEach(s => {
+                document.getElementById(`slider-${s.id}`).addEventListener('input', (e) => {
+                    let val = parseFloat(e.target.value);
+                    if (['gaussian','median','adaptive','erosion','dilation'].includes(algoId) && s.id !== 'amount' && s.id !== 'gamma' && s.id !== 'sigma') {
+                        if (val % 2 === 0) val += 1;
+                    }
+                    e.target.value = val;
+                    document.getElementById(`val-${s.id}`).innerText = val;
+                    sliderValues[s.id] = val;
+                    debouncedProcess(); // use debounce to avoid spam
+                });
+            });
+
+            try {
+                katex.render(config.mathKernel, document.getElementById("math-kernel"), { throwOnError: false });
+                katex.render(config.mathConv, document.getElementById("math-conv"), { throwOnError: false });
+            } catch(e) {}
+
+            document.getElementById('code-block').innerText = config.code;
+            Prism.highlightElement(document.getElementById('code-block'));
+
+            processImage();
+        }
+
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                if (isAiProcessing) return; // Prevent clicking while AI is loading
+                
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                e.currentTarget.classList.add('active');
+                currentAlgo = e.currentTarget.getAttribute('data-algo');
+                renderUIForAlgo(currentAlgo);
+            });
+        });
+
+        const uploadArea = document.getElementById('upload-area');
+        const fileInput = document.getElementById('file-input');
+
+        uploadArea.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            fileInput.value = ''; // reset so same file can be re-selected
+            fileInput.click();
+        });
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = 'var(--accent-primary)';
+            uploadArea.style.backgroundColor = '#eff6ff';
+        });
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.style.borderColor = 'var(--border-light)';
+            uploadArea.style.backgroundColor = 'var(--bg-input)';
+        });
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.style.borderColor = 'var(--border-light)';
+            uploadArea.style.backgroundColor = 'var(--bg-input)';
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                loadImage(file);
+            } else {
+                alert('Vui lòng chọn file hình ảnh (PNG, JPG, WEBP, BMP)!');
+            }
+        });
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files.length > 0) {
+                loadImage(e.target.files[0]);
+            }
+        });
+
+        function loadSample(type) {
+            if (!isOpenCvReady || isAiProcessing) return;
+            const urls = {
+                'dice': 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/2-Dice-Icon.svg/300px-2-Dice-Icon.svg.png',
+                'ant': 'https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Ant_macro.jpg/300px-Ant_macro.jpg',
+                'photo': 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/Mona_Lisa_face_crop.jpg/300px-Mona_Lisa_face_crop.jpg',
+                'city': 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c7/New_York_City_Night_Skyline.jpg/300px-New_York_City_Night_Skyline.jpg'
+            };
+            
+            const img = new Image();
+            img.crossOrigin = "Anonymous";
+            img.onload = () => {
+                cv.imshow('canvas-input', originalMat);
+                processImage();
+                
+                document.querySelectorAll('.sample-btn').forEach(btn => btn.classList.remove('active'));
+                if(event && event.currentTarget) event.currentTarget.classList.add('active');
+            };
+            img.src = urls[type];
+        }
+
+        function loadImage(file) {
+            if (!isOpenCvReady) {
+                alert('OpenCV đang tải, vui lòng đợi vài giây rồi thử lại!');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onerror = () => alert('Không đọc được file. Vui lòng thử lại!');
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onerror = () => alert('Không thể tải ảnh. File có thể bị hỏng!');
+                img.onload = () => {
+                    try {
+                        if (originalMat) { originalMat.delete(); originalMat = null; }
+                        if (workingMat) { workingMat.delete(); workingMat = null; }
+                        if (processedMat) { processedMat.delete(); processedMat = null; }
+                        const tempCanvas = document.createElement('canvas');
+                        tempCanvas.width = img.width;
+                        tempCanvas.height = img.height;
+                        tempCanvas.getContext('2d').drawImage(img, 0, 0);
+                        let src = cv.imread(tempCanvas);
+                        originalMat = new cv.Mat();
+                        cv.cvtColor(src, originalMat, cv.COLOR_RGBA2RGB);
+                        src.delete();
+                        workingMat = makeWorkingMat(originalMat);
+                        cv.imshow('canvas-input', workingMat);
+                        document.querySelectorAll('.sample-btn').forEach(b => b.classList.remove('active'));
+                        processImage();
+                    } catch(err) {
+                        console.error('loadImage error:', err);
+                        alert('Lỗi xử lý ảnh: ' + err.message);
+                    }
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function processImage() {
+            if (!workingMat || !isOpenCvReady) return;
+
+            setProcessing(true);
+
+            // Use setTimeout(0) to allow UI to update (show overlay) before heavy work
+            await new Promise(r => setTimeout(r, 0));
+
+            try {
+                if (processedMat) { processedMat.delete(); processedMat = null; }
+                processedMat = new cv.Mat();
+
+                // AI Object Detection Branch
+                if (currentAlgo === 'ai_object') {
+                    isAiProcessing = true;
+                    document.getElementById('ui-title').innerHTML = `🧠 Đang tải/Chạy AI (Loading AI)... <span class="loading-spinner" style="border-top-color:#3b82f6"></span>`;
+                    
+                    if (!aiModel) {
+                        aiModel = await cocoSsd.load();
+                    }
+                    
+                    const canvasIn = document.getElementById('canvas-input');
+                    const predictions = await aiModel.detect(canvasIn);
+                    
+                    workingMat.copyTo(processedMat);
+                    predictions.forEach(p => {
+                        let pt1 = new cv.Point(Math.round(p.bbox[0]), Math.round(p.bbox[1]));
+                        let pt2 = new cv.Point(Math.round(p.bbox[0] + p.bbox[2]), Math.round(p.bbox[1] + p.bbox[3]));
+                        // Draw box
+                        cv.rectangle(processedMat, pt1, pt2, new cv.Scalar(0, 255, 0, 255), 2, cv.LINE_8, 0);
+                        // Draw label
+                        let text = `${p.class} ${Math.round(p.score * 100)}%`;
+                        let textY = pt1.y > 15 ? pt1.y - 5 : 15;
+                        cv.putText(processedMat, text, new cv.Point(pt1.x, textY), cv.FONT_HERSHEY_SIMPLEX, 0.5, new cv.Scalar(255, 0, 0, 255), 2);
+                    });
+                    
+                    document.getElementById('ui-title').innerHTML = `🧠 ${ALGO_CONFIG['ai_object'].title}`;
+                    isAiProcessing = false;
+                }
+                else {
+                    // OpenCV Branches - use workingMat (possibly downscaled) for speed
+                    if (currentAlgo === 'unsharp') {
+                        let blurred = new cv.Mat();
+                        cv.GaussianBlur(workingMat, blurred, new cv.Size(9, 9), 10.0, 10.0, cv.BORDER_DEFAULT);
+                        const amount = parseFloat(sliderValues['amount']);
+                        cv.addWeighted(workingMat, 1.0 + amount, blurred, -amount, 0, processedMat);
+                        blurred.delete();
+                    }
+                    else if (currentAlgo === 'gamma') {
+                        let gamma = parseFloat(sliderValues['gamma']);
+                        let lut = new cv.Mat(1, 256, cv.CV_8U);
+                        for (let i = 0; i < 256; i++) {
+                            lut.data[i] = Math.min(255, Math.max(0, Math.pow(i / 255.0, 1.0 / gamma) * 255.0));
+                        }
+                        cv.LUT(workingMat, lut, processedMat);
+                        lut.delete();
+                    }
+                    else if (currentAlgo === 'clahe') {
+                        let lab = new cv.Mat();
+                        cv.cvtColor(workingMat, lab, cv.COLOR_RGB2Lab);
+                        let planes = new cv.MatVector();
+                        cv.split(lab, planes);
+                        let grid = parseInt(sliderValues['grid']);
+                        let clahe = new cv.CLAHE(parseFloat(sliderValues['limit']), new cv.Size(grid, grid));
+                        clahe.apply(planes.get(0), planes.get(0));
+                        cv.merge(planes, lab);
+                        cv.cvtColor(lab, processedMat, cv.COLOR_Lab2RGB);
+                        lab.delete(); planes.delete(); clahe.delete();
+                    }
+                    else if (currentAlgo === 'grayscale') {
+                        cv.cvtColor(workingMat, processedMat, cv.COLOR_RGB2GRAY);
+                        cv.cvtColor(processedMat, processedMat, cv.COLOR_GRAY2RGB);
+                    }
+                    else if (currentAlgo === 'threshold') {
+                        let gray = new cv.Mat();
+                        cv.cvtColor(workingMat, gray, cv.COLOR_RGB2GRAY);
+                        cv.threshold(gray, processedMat, parseInt(sliderValues['thresh']), 255, cv.THRESH_BINARY);
+                        cv.cvtColor(processedMat, processedMat, cv.COLOR_GRAY2RGB);
+                        gray.delete();
+                    }
+                    else if (currentAlgo === 'otsu') {
+                        let gray = new cv.Mat();
+                        cv.cvtColor(workingMat, gray, cv.COLOR_RGB2GRAY);
+                        cv.threshold(gray, processedMat, 0, 255, cv.THRESH_BINARY | cv.THRESH_OTSU);
+                        cv.cvtColor(processedMat, processedMat, cv.COLOR_GRAY2RGB);
+                        gray.delete();
+                    }
+                    else if (currentAlgo === 'adaptive') {
+                        let gray = new cv.Mat();
+                        cv.cvtColor(workingMat, gray, cv.COLOR_RGB2GRAY);
+                        cv.adaptiveThreshold(gray, processedMat, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY, parseInt(sliderValues['block']), 2);
+                        cv.cvtColor(processedMat, processedMat, cv.COLOR_GRAY2RGB);
+                        gray.delete();
+                    }
+                    else if (currentAlgo === 'gaussian') {
+                        const ksize = parseInt(sliderValues['ksize']);
+                        const sigma = parseFloat(sliderValues['sigma']);
+                        cv.GaussianBlur(workingMat, processedMat, new cv.Size(ksize, ksize), sigma, sigma, cv.BORDER_DEFAULT);
+                    }
+                    else if (currentAlgo === 'median') {
+                        cv.medianBlur(workingMat, processedMat, parseInt(sliderValues['ksize']));
+                    }
+                    else if (currentAlgo === 'histeq') {
+                        let hsv = new cv.Mat();
+                        cv.cvtColor(workingMat, hsv, cv.COLOR_RGB2HSV);
+                        let planes = new cv.MatVector();
+                        cv.split(hsv, planes);
+                        cv.equalizeHist(planes.get(2), planes.get(2));
+                        cv.merge(planes, hsv);
+                        cv.cvtColor(hsv, processedMat, cv.COLOR_HSV2RGB);
+                        hsv.delete(); planes.delete();
+                    }
+                    else if (currentAlgo === 'sobel') {
+                        let gray = new cv.Mat();
+                        cv.cvtColor(workingMat, gray, cv.COLOR_RGB2GRAY);
+                        let grad_x = new cv.Mat(), grad_y = new cv.Mat();
+                        let abs_grad_x = new cv.Mat(), abs_grad_y = new cv.Mat();
+                        cv.Sobel(gray, grad_x, cv.CV_16S, 1, 0, 3, 1, 0, cv.BORDER_DEFAULT);
+                        cv.Sobel(gray, grad_y, cv.CV_16S, 0, 1, 3, 1, 0, cv.BORDER_DEFAULT);
+                        cv.convertScaleAbs(grad_x, abs_grad_x, 1, 0);
+                        cv.convertScaleAbs(grad_y, abs_grad_y, 1, 0);
+                        cv.addWeighted(abs_grad_x, 0.5, abs_grad_y, 0.5, 0, processedMat);
+                        cv.cvtColor(processedMat, processedMat, cv.COLOR_GRAY2RGB);
+                        gray.delete(); grad_x.delete(); grad_y.delete(); abs_grad_x.delete(); abs_grad_y.delete();
+                    }
+                    else if (currentAlgo === 'canny') {
+                        let gray = new cv.Mat();
+                        cv.cvtColor(workingMat, gray, cv.COLOR_RGB2GRAY);
+                        cv.Canny(gray, processedMat, parseInt(sliderValues['t1']), parseInt(sliderValues['t2']));
+                        cv.cvtColor(processedMat, processedMat, cv.COLOR_GRAY2RGB);
+                        gray.delete();
+                    }
+                    else if (currentAlgo === 'contours') {
+                        let gray = new cv.Mat();
+                        cv.cvtColor(workingMat, gray, cv.COLOR_RGB2GRAY);
+                        cv.Canny(gray, gray, 50, 150);
+                        let contours = new cv.MatVector();
+                        let hierarchy = new cv.Mat();
+                        cv.findContours(gray, contours, hierarchy, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE);
+                        workingMat.copyTo(processedMat);
+                        for (let i = 0; i < contours.size(); ++i) {
+                            cv.drawContours(processedMat, contours, i, new cv.Scalar(0, 255, 0, 255), 2, cv.LINE_8, hierarchy, 0);
+                        }
+                        gray.delete(); contours.delete(); hierarchy.delete();
+                    }
+                    else if (currentAlgo === 'erosion') {
+                        let ksize = parseInt(sliderValues['ksize']);
+                        let M = cv.Mat.ones(ksize, ksize, cv.CV_8U);
+                        cv.erode(workingMat, processedMat, M);
+                        M.delete();
+                    }
+                    else if (currentAlgo === 'dilation') {
+                        let ksize = parseInt(sliderValues['ksize']);
+                        let M = cv.Mat.ones(ksize, ksize, cv.CV_8U);
+                        cv.dilate(workingMat, processedMat, M);
+                        M.delete();
+                    }
+                    else {
+                        workingMat.copyTo(processedMat);
+                    }
+                }
+
+                cv.imshow('canvas-output', processedMat);
+                calculateMetrics();
+            } catch (err) {
+                console.error("Error processing:", err);
+            } finally {
+                setProcessing(false);
+            }
+        }
+
+        function calculateMetrics() {
+            if (!originalMat || !processedMat) return;
+            try {
+                let diff = new cv.Mat();
+                cv.absdiff(originalMat, processedMat, diff);
+                diff.convertTo(diff, cv.CV_32F);
+                diff = diff.mul(diff);
+                let s = cv.sumElements(diff);
+                let sse = s[0] + s[1] + s[2];
+                if (sse <= 1e-10) {
+                    document.getElementById('psnr-val').innerText = '∞ dB';
+                    document.getElementById('ssim-val').innerText = '1.0000';
+                } else {
+                    let mse = sse / (originalMat.channels() * originalMat.total());
+                    let psnr = 10.0 * Math.log10((255 * 255) / mse);
+                    document.getElementById('psnr-val').innerText = psnr.toFixed(2) + ' dB';
+                    let ssim_approx = Math.max(0, 1.0 - (mse / (255*255)));
+                    document.getElementById('ssim-val').innerText = Math.pow(ssim_approx, 4).toFixed(4);
+                }
+                diff.delete();
+            } catch(e) {}
+        }
+
+        document.getElementById('btn-download').addEventListener('click', () => {
+            if (!processedMat) return;
+            const link = document.createElement('a');
+            link.download = `processed_${currentAlgo}.png`;
+            link.href = document.getElementById('canvas-output').toDataURL();
+            link.click();
+        });
+
+        document.getElementById('btn-copy').addEventListener('click', () => {
+            navigator.clipboard.writeText(document.getElementById('code-block').innerText);
+            const btn = document.getElementById('btn-copy');
+            btn.innerText = "Copied!";
+            setTimeout(() => btn.innerText = "Copy", 2000);
+        });
+
+        function onOpenCvReady() {
+            console.log("OpenCV.js Ready");
+            isOpenCvReady = true;
+            const banner = document.getElementById('opencv-banner');
+            if (banner) banner.classList.add('hidden');
+            renderUIForAlgo(currentAlgo);
+            loadSample('photo');
+        }
+    </script>
+</body>
+</html>
